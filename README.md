@@ -6,7 +6,8 @@ simulação de mercado com mapa de Portugal.
 
 - **Fundador / dono:** Filipe Pereira
 - **Contacto:** filipepereira8708311@hotmail.com · 928 037 083
-- **Produção:** https://carf.vercel.app (ver secção Deploy)
+- **Produção:** https://carf-sage.vercel.app
+- **Código:** https://github.com/filipepereira411/carf
 
 ## Páginas
 
@@ -24,7 +25,7 @@ simulação de mercado com mapa de Portugal.
 | Modelo | Carroçaria | Autonomia | 0–100 km/h | Potência | Desde |
 | --- | --- | --- | --- | --- | --- |
 | CARF ONE | Berlina | 640 km | 3,1 s | 450 kW | 54 900 € |
-| CARF ATLÂNTICO | SUV | 590 km | 4,2 s | 240 kW | 62 400 € |
+| CARF ATLÂNTICO | SUV | 590 km | 4,2 s | 400 kW | 62 400 € |
 | CARF MINHO | Citadino | 420 km | 6,8 s | 170 kW | 29 900 € |
 
 ## Como correr localmente
