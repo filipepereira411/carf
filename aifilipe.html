@@ -28,6 +28,8 @@
         <a href="mercado.sim.html">Mercado</a>
         <a href="aifilipe.html" aria-current="page">AI Filipe</a>
         <a href="configurador.html">Configurador</a>
+        <a href="test-drive-virtual.html">Test Drive</a>
+        <a href="lojas.html">Lojas</a>
         <a href="login.html">Entrar</a>
         <a class="nav__cta" href="reservar.html">Reservar</a>
       </nav>
@@ -62,18 +64,33 @@
             </form>
           </div>
 
-          <div class="painel">
-            <p class="eyebrow">Sugestões</p>
-            <h2 class="h3">Perguntas rápidas</h2>
-            <div style="display:grid;gap:10px;margin-top:16px">
-              <button class="btn btn--fantasma sugestao" type="button">Que modelos existem?</button>
-              <button class="btn btn--fantasma sugestao" type="button">Quanto custa o CARF MINHO?</button>
-              <button class="btn btn--fantasma sugestao" type="button">Como faço uma reserva?</button>
-              <button class="btn btn--fantasma sugestao" type="button">Onde fica a CARF STAND?</button>
-              <button class="btn btn--fantasma sugestao" type="button">Como funciona o mercado?</button>
-              <button class="btn btn--fantasma sugestao" type="button">Como entro na conta admin?</button>
+          <div>
+            <div class="painel">
+              <p class="eyebrow">Acesso ao meu PC</p>
+              <h2 class="h3">Permissão local</h2>
+              <p class="resumo__nota" style="margin-top:10px">Controla se o AI Filipe pode usar as ações locais neste navegador. Podes desligar a qualquer momento.</p>
+              <div class="caixa-aviso" style="margin-top:14px;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap">
+                <div>
+                  <strong>Estado</strong>
+                  <p class="resumo__nota" id="pc-estado" style="margin-top:6px">Desligado</p>
+                </div>
+                <a class="btn btn--fantasma" href="interruptor.html" id="btn-acesso-pc">Abrir interruptor</a>
+              </div>
             </div>
-            <p class="resumo__nota" style="margin-top:18px">Demonstração local: respostas automáticas por regras, sem envio de dados para servidores.</p>
+
+            <div class="painel" style="margin-top:16px">
+              <p class="eyebrow">Sugestões</p>
+              <h2 class="h3">Perguntas rápidas</h2>
+              <div style="display:grid;gap:10px;margin-top:16px">
+                <button class="btn btn--fantasma sugestao" type="button">Que modelos existem?</button>
+                <button class="btn btn--fantasma sugestao" type="button">Quanto custa o CARF MINHO?</button>
+                <button class="btn btn--fantasma sugestao" type="button">Como faço uma reserva?</button>
+                <button class="btn btn--fantasma sugestao" type="button">Onde fica a CARF STAND?</button>
+                <button class="btn btn--fantasma sugestao" type="button">Como funciona o mercado?</button>
+                <button class="btn btn--fantasma sugestao" type="button">Podes aceder ao meu PC?</button>
+              </div>
+              <p class="resumo__nota" style="margin-top:18px">Demonstração local: respostas automáticas por regras, sem envio de dados para servidores.</p>
+            </div>
           </div>
         </div>
       </div>
@@ -156,6 +173,12 @@
         if (/(fundador|dono|quem criou|filipe)/.test(p)) {
           return "O fundador da CARF é Filipe Pereira. Contacto: filipepereira8708311@hotmail.com · 928 037 083.";
         }
+        if (/(acesso|pc|computador|meu pc|controlar|interruptor)/.test(p)) {
+          var ligado = localStorage.getItem("carf:pc-access") === "on";
+          return ligado
+            ? "O acesso ao teu PC está LIGADO (permissão local neste navegador). Podes desligar em interruptor.html. Nota: esta é uma permissão/demo local do site; não executa controlo remoto real do sistema."
+            : "O acesso ao teu PC está DESLIGADO. Para ligar ou gerir, abre o interruptor.html. Nota: esta é uma permissão/demo local do site; não executa controlo remoto real do sistema.";
+        }
         if (/(obrigad|thanks)/.test(p)) {
           return "De nada! Se precisares de mais alguma coisa sobre a CARF, estou por aqui.";
         }
@@ -185,6 +208,14 @@
         addMsg("AI Filipe", "Conversa limpa. Em que posso ajudar?");
         input.focus();
       });
+
+      function atualizarPC() {
+        var ligado = localStorage.getItem("carf:pc-access") === "on";
+        var el = document.getElementById("pc-estado");
+        if (el) el.textContent = ligado ? "Ligado (permissão local ativa neste navegador)" : "Desligado";
+      }
+      atualizarPC();
+      window.addEventListener("storage", atualizarPC);
     });
   </script>
 </body>
