@@ -20,7 +20,7 @@
   var EMAILJS = {
     serviceId: "service_2ybe3nm",
     templateId: "template_a8tobfq",
-    publicKey: "" // TODO: colocar a Public Key do EmailJS
+    publicKey: "FP4eZsu7gz5pwp-nm"
   };
 
   var VALIDADE_CODIGO = 10 * 60 * 1000; // 10 minutos
