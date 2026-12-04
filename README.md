@@ -6,6 +6,7 @@ simulação de mercado com mapa de Portugal.
 
 - **Fundador / dono:** Filipe Pereira
 - **Contacto:** filipepereira8708311@hotmail.com · 928 037 083
+- **Morada:** CARF STAND (FLDA) · Estrada dos Luizes, 17, 2070-388 Pontével
 - **Produção:** https://carf-sage.vercel.app
 - **Código:** https://github.com/filipepereira411/carf
 
@@ -19,6 +20,8 @@ simulação de mercado com mapa de Portugal.
 | `configurador.html` | Configurador com preço em tempo real (guarda em `localStorage`) |
 | `reservar.html` | Formulário de reserva com validação (guarda em `localStorage`) |
 | `mercado.sim.html` | Simulação de mercado: mapa de Portugal, compra, venda, carteira e garagem |
+| `login.html` / `registo.html` / `conta.html` | Área de cliente: entrar, criar conta e ver dados locais |
+| `admin/login.html` / `admin/registo.html` / `admin/index.html` | Administração separada: login, registo por convite e painel |
 
 ## Gama
 
@@ -79,5 +82,15 @@ nem comando de build.
 
 ## Aviso
 
-Marca, modelos, especificações, preços e moradas são fictícios. O site não vende veículos
-reais e não recolhe dados para terceiros.
+Marca, modelos, especificações e preços são fictícios. A morada indicada é a única morada
+comercial: **CARF STAND (FLDA), Estrada dos Luizes, 17, 2070-388 Pontével**. O site não vende
+veículos reais e não recolhe dados para terceiros.
+
+## Contas (demonstração local)
+
+- **Cliente:** `/login.html` e `/registo.html` → `/conta.html`
+- **Admin (separado):** `/admin/login.html` e `/admin/registo.html?convite=CARF-ADMIN-2026` → `/admin/`
+- **Admin principal de demonstração:** utilizador `admin` / palavra-passe `admin`
+  (também aceita `admin@carf.pt`). Criado automaticamente no primeiro login.
+- O registo de admin exige convite (link ou código). Nesta demo o código base é `CARF-ADMIN-2026`.
+- Os dados ficam apenas no browser (`localStorage`), sem backend. Isto é uma simulação, não segurança real.

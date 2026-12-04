@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Painel admin — CARF</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#060708">
+  <link rel="icon" href="../img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/estilo.css">
+  <script src="../js/site.js" defer></script>
+  <script src="../js/auth.js" defer></script>
+</head>
+<body>
+  <a class="salto-conteudo" href="#conteudo">Saltar para o conteúdo</a>
+  <header class="header" id="topo">
+    <div class="wrap header__inner">
+      <a class="marca" href="../index.html" aria-label="CARF — página inicial">
+        <svg class="marca__simbolo" width="26" height="26" viewBox="0 0 64 64" aria-hidden="true">
+          <path d="M44 20a17 17 0 1 0 0 24" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>
+          <path d="M40 32h10" stroke="#f4f2ee" stroke-width="5" stroke-linecap="round"/>
+        </svg>
+        <span>CARF</span>
+      </a>
+      <nav class="nav aberto" aria-label="Navegação admin">
+        <a href="../index.html">Site</a>
+        <a href="../mercado.sim.html">Mercado</a>
+        <a href="#" id="btn-sair">Sair</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="conteudo">
+    <section class="seccao">
+      <div class="wrap">
+        <p class="eyebrow">Painel de administração</p>
+        <h1 class="h2">Bem-vindo, <span id="nome-admin">admin</span>.</h1>
+        <p class="lead lead--espaco">Gestão local (demonstração). As contas e reservas vivem no armazenamento deste navegador.</p>
+
+        <div class="grelha-modelos" style="margin-top:30px">
+          <article class="cartao-modelo">
+            <p class="cartao-modelo__etiqueta">Contas</p>
+            <h3>Utilizadores registados</h3>
+            <div id="lista-contas" class="cartao-modelo__desc" style="margin-top:14px">A carregar…</div>
+          </article>
+
+          <article class="cartao-modelo">
+            <p class="cartao-modelo__etiqueta">Reservas</p>
+            <h3>Pedidos recebidos</h3>
+            <div id="lista-reservas" class="cartao-modelo__desc" style="margin-top:14px">A carregar…</div>
+          </article>
+
+          <article class="cartao-modelo">
+            <p class="cartao-modelo__etiqueta">Convite</p>
+            <h3>Link de registo admin</h3>
+            <p class="cartao-modelo__desc" style="margin-top:14px">Partilha este link apenas com quem deve ter acesso admin.</p>
+            <div class="caixa-aviso" style="margin-top:14px;word-break:break-all">
+              <code id="link-convite"></code>
+            </div>
+            <div class="cartao-modelo__rodape">
+              <button class="btn btn--fantasma" type="button" id="btn-copiar">Copiar link</button>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <div class="wrap">
+      <div class="rodape__base">
+        <span>© <span data-ano>2026</span> CARF Automóveis, S.A. · Fundador: Filipe Pereira</span>
+        <span>CARF STAND (FLDA) · Estrada dos Luizes, 17, 2070-388 Pontével</span>
+        <a class="voltar-topo" href="#topo">Voltar ao topo ↑</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      var conta = window.CARFAuth && window.CARFAuth.exigir("admin", "login.html");
+      if (!conta) return;
+      document.getElementById("nome-admin").textContent = conta.nome.split(/\s+/)[0];
+
+      document.getElementById("btn-sair").addEventListener("click", function (e) {
+        e.preventDefault();
+        window.CARFAuth.sair();
+        window.location.href = "login.html";
+      });
+
+      var link = new URL("registo.html?convite=" + encodeURIComponent(window.CARFAuth.CONVITE_ADMIN), window.location.href).href;
+      document.getElementById("link-convite").textContent = link;
+      document.getElementById("btn-copiar").addEventListener("click", async function () {
+        try { await navigator.clipboard.writeText(link); this.textContent = "Copiado"; }
+        catch (e) { window.prompt("Copia o link:", link); }
+      });
+
+      function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
+
+      var contas = window.CARFAuth.listarContas();
+      var alvoContas = document.getElementById("lista-contas");
+      if (!contas.length) {
+        alvoContas.textContent = "Sem contas registadas.";
+      } else {
+        alvoContas.innerHTML = "<ul class='lista-specs' style='margin:0'>" + contas.map(function (c) {
+          return "<li><span>" + esc(c.nome) + " <small style='color:#888'>(" + esc(c.papel) + ")</small></span><span>" + esc(c.email) + "</span></li>";
+        }).join("") + "</ul>";
+      }
+
+      var reservas = [];
+      try { reservas = JSON.parse(localStorage.getItem("carf:reservas") || "[]"); } catch (e) {}
+      var alvoReservas = document.getElementById("lista-reservas");
+      if (!Array.isArray(reservas) || !reservas.length) {
+        alvoReservas.textContent = "Sem reservas neste navegador.";
+      } else {
+        alvoReservas.innerHTML = "<ul class='lista-specs' style='margin:0'>" + reservas.slice().reverse().map(function (r) {
+          return "<li><span>" + esc(r.nome || r.email || "Cliente") + " · " + esc(r.modelo || "CARF") + "</span><span>" + esc(r.estado || "pendente") + "</span></li>";
+        }).join("") + "</ul>";
+      }
+    });
+  </script>
+</body>
+</html>

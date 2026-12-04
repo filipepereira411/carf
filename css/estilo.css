@@ -873,6 +873,11 @@ p { margin: 0; }
 /* ---------- Utilidades ---------- */
 
 .lead--espaco { margin-top: 18px; }
+.auth-wrap { max-width: 980px; }
+.auth-grelha { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-top: 28px; align-items: start; }
+@media (max-width: 800px) { .auth-grelha { grid-template-columns: 1fr; } }
+.avisos { min-height: 1.2em; font-size: 14px; color: #f0b571; }
+.avisos:empty { min-height: 0; }
 .topicos--espaco { margin-top: 18px; }
 .bloco-duplo--espaco { margin-top: 34px; }
 .duplo--junto { gap: 10px; }
