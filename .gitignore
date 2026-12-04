@@ -1,0 +1,15 @@
+# Dependências
+node_modules/
+
+# Vercel
+.vercel
+
+# Ambiente
+.env
+.env.*
+!.env.example
+
+# Sistema
+Thumbs.db
+desktop.ini
+.DS_Store
