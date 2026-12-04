@@ -21,6 +21,7 @@ simulação de mercado com mapa de Portugal.
 | `reservar.html` | Formulário de reserva com validação (guarda em `localStorage`) |
 | `mercado.sim.html` | Simulação de mercado: mapa de Portugal, compra, venda, carteira e garagem |
 | `login.html` / `registo.html` / `conta.html` | Área de cliente: entrar, criar conta e ver dados locais |
+| `2fa.html` | Verificação em dois passos (TOTP) para todas as contas |
 | `admin/login.html` / `admin/registo.html` / `admin/index.html` | Administração separada: login, registo por convite e painel |
 
 ## Gama
@@ -88,9 +89,12 @@ veículos reais e não recolhe dados para terceiros.
 
 ## Contas (demonstração local)
 
-- **Cliente:** `/login.html` e `/registo.html` → `/conta.html`
-- **Admin (separado):** `/admin/login.html` e `/admin/registo.html?convite=CARF-ADMIN-2026` → `/admin/`
+- **Cliente:** `/login.html` e `/registo.html` → `/2fa.html` → `/conta.html`
+- **Admin (separado):** `/admin/login.html` e `/admin/registo.html?convite=CARF-ADMIN-2026` → `/2fa.html` → `/admin/`
 - **Admin principal de demonstração:** utilizador `admin` / palavra-passe `admin`
   (também aceita `admin@carf.pt`). Criado automaticamente no primeiro login.
 - O registo de admin exige convite (link ou código). Nesta demo o código base é `CARF-ADMIN-2026`.
-- Os dados ficam apenas no browser (`localStorage`), sem backend. Isto é uma simulação, não segurança real.
+- **2FA (TOTP):** depois da palavra-passe é pedido um código de 6 dígitos de uma app autenticadora
+  (Google Authenticator, Authy, etc.). No primeiro acesso é mostrada uma chave para adicionar à app.
+- Os dados ficam apenas no browser (`localStorage`), sem backend. Isto é uma simulação, não segurança real:
+  o segredo TOTP fica guardado localmente e qualquer pessoa com acesso ao navegador o pode ler.

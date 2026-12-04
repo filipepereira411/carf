@@ -6,10 +6,10 @@
   <title>Painel admin — CARF</title>
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#060708">
-  <link rel="icon" href="../img/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="../css/estilo.css">
-  <script src="../js/site.js" defer></script>
-  <script src="../js/auth.js" defer></script>
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/estilo.css">
+  <script src="/js/site.js" defer></script>
+  <script src="/js/auth.js" defer></script>
 </head>
 <body>
   <a class="salto-conteudo" href="#conteudo">Saltar para o conteúdo</a>
@@ -23,8 +23,8 @@
         <span>CARF</span>
       </a>
       <nav class="nav aberto" aria-label="Navegação admin">
-        <a href="../index.html">Site</a>
-        <a href="../mercado.sim.html">Mercado</a>
+        <a href="/index.html">Site</a>
+        <a href="/mercado.sim.html">Mercado</a>
         <a href="#" id="btn-sair">Sair</a>
       </nav>
     </div>
@@ -78,17 +78,17 @@
 
   <script>
     document.addEventListener("DOMContentLoaded", function () {
-      var conta = window.CARFAuth && window.CARFAuth.exigir("admin", "login.html");
+      var conta = window.CARFAuth && window.CARFAuth.exigir("admin", "/admin/login.html");
       if (!conta) return;
       document.getElementById("nome-admin").textContent = conta.nome.split(/\s+/)[0];
 
       document.getElementById("btn-sair").addEventListener("click", function (e) {
         e.preventDefault();
         window.CARFAuth.sair();
-        window.location.href = "login.html";
+        window.location.href = "/admin/login.html";
       });
 
-      var link = new URL("registo.html?convite=" + encodeURIComponent(window.CARFAuth.CONVITE_ADMIN), window.location.href).href;
+      var link = new URL("/admin/registo.html?convite=" + encodeURIComponent(window.CARFAuth.CONVITE_ADMIN), window.location.origin).href;
       document.getElementById("link-convite").textContent = link;
       document.getElementById("btn-copiar").addEventListener("click", async function () {
         try { await navigator.clipboard.writeText(link); this.textContent = "Copiado"; }

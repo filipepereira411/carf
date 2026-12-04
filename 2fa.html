@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Verificação em dois passos — CARF</title>
+  <meta name="description" content="Confirma o código da app autenticadora para entrares na tua conta CARF.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#060708">
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/estilo.css">
+  <script src="js/site.js" defer></script>
+  <script src="js/auth.js" defer></script>
+</head>
+<body>
+  <a class="salto-conteudo" href="#conteudo">Saltar para o conteúdo</a>
+  <header class="header" id="topo">
+    <div class="wrap header__inner">
+      <a class="marca" href="index.html" aria-label="CARF — página inicial">
+        <svg class="marca__simbolo" width="26" height="26" viewBox="0 0 64 64" aria-hidden="true">
+          <path d="M44 20a17 17 0 1 0 0 24" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>
+          <path d="M40 32h10" stroke="#f4f2ee" stroke-width="5" stroke-linecap="round"/>
+        </svg>
+        <span>CARF</span>
+      </a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-principal">Menu</button>
+      <nav class="nav" id="nav-principal" aria-label="Navegação principal">
+        <a href="index.html">Site</a>
+        <a href="login.html">Área de cliente</a>
+        <a class="nav__cta" href="reservar.html">Reservar</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="conteudo">
+    <section class="seccao">
+      <div class="wrap auth-wrap">
+        <p class="eyebrow">Segurança</p>
+        <h1 class="h2" id="titulo-2fa">Verificação em dois passos.</h1>
+        <p class="lead lead--espaco" id="texto-2fa">Introduz o código de 6 dígitos da tua app autenticadora.</p>
+
+        <div class="auth-grelha">
+          <form class="formulario painel" id="form-2fa" novalidate>
+            <div class="campo">
+              <label for="codigo">Código de 6 dígitos</label>
+              <input id="codigo" name="codigo" type="text" inputmode="numeric" autocomplete="one-time-code"
+                     pattern="[0-9]{6}" maxlength="6" required placeholder="000000">
+              <p class="campo__ajuda">A conta é <strong id="nome-conta">—</strong>.</p>
+            </div>
+            <p class="avisos" id="erro" role="status" aria-live="polite"></p>
+            <button class="btn" type="submit" id="btn-confirmar">Confirmar código</button>
+            <p class="resumo__nota"><a class="link-seta" href="#" id="link-cancelar">Cancelar e voltar ao login</a></p>
+          </form>
+
+          <div class="painel" id="bloco-configurar" hidden>
+            <p class="eyebrow">Primeira configuração</p>
+            <h2 class="h3">Adiciona o CARF à tua app.</h2>
+            <p class="lead lead--espaco">Abre o Google Authenticator, Authy ou outra app TOTP e adiciona esta chave:</p>
+            <div class="caixa-aviso" style="word-break:break-all">
+              <code id="segredo"></code>
+            </div>
+            <div class="hero__acoes" style="margin-top:14px">
+              <button class="btn btn--fantasma" type="button" id="btn-copiar">Copiar chave</button>
+              <a class="btn btn--fantasma" id="link-otpauth" href="#">Abrir na app</a>
+            </div>
+            <p class="resumo__nota" style="margin-top:16px">
+              Depois de adicionares a chave, introduz o código gerado pela app para ativares o 2FA.
+              Esta demonstração guarda o segredo apenas neste navegador.
+            </p>
+          </div>
+
+          <div class="painel" id="bloco-verificar" hidden>
+            <p class="eyebrow">App autenticadora</p>
+            <h2 class="h3">Onde está o código?</h2>
+            <p class="lead lead--espaco">Abre a app onde adicionaste o CARF e usa o código de 6 dígitos que aparece. O código muda a cada 30 segundos.</p>
+            <p class="resumo__nota">Se perdeste acesso à app, nesta demo podes limpar os dados do site no navegador e criar a conta de novo.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <div class="wrap">
+      <div class="rodape__base">
+        <span>© <span data-ano>2026</span> CARF Automóveis, S.A. · Fundador: Filipe Pereira</span>
+        <span>CARF STAND (FLDA) · Estrada dos Luizes, 17, 2070-388 Pontével</span>
+        <a class="voltar-topo" href="#topo">Voltar ao topo ↑</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      var info = window.CARFAuth && window.CARFAuth.pendenteInfo();
+      if (!info) {
+        window.location.replace("login.html");
+        return;
+      }
+
+      var form = document.getElementById("form-2fa");
+      var erro = document.getElementById("erro");
+      var botao = document.getElementById("btn-confirmar");
+      var titulo = document.getElementById("titulo-2fa");
+      var texto = document.getElementById("texto-2fa");
+      var blocoConfigurar = document.getElementById("bloco-configurar");
+      var blocoVerificar = document.getElementById("bloco-verificar");
+
+      document.getElementById("nome-conta").textContent = info.email;
+
+      if (info.modo === "configurar") {
+        titulo.textContent = "Ativa o 2FA.";
+        texto.textContent = "Adiciona a chave à tua app autenticadora e confirma o primeiro código.";
+        botao.textContent = "Ativar 2FA";
+        blocoConfigurar.hidden = false;
+        document.getElementById("segredo").textContent = info.segredo;
+        document.getElementById("link-otpauth").href = info.otpauth;
+        document.getElementById("btn-copiar").addEventListener("click", async function () {
+          try { await navigator.clipboard.writeText(info.segredo); this.textContent = "Copiada"; }
+          catch (e) { window.prompt("Copia a chave:", info.segredo); }
+        });
+      } else {
+        blocoVerificar.hidden = false;
+      }
+
+      document.getElementById("link-cancelar").addEventListener("click", function (e) {
+        e.preventDefault();
+        window.CARFAuth.cancelar2fa();
+        window.location.href = info.papel === "admin" ? "admin/login.html" : "login.html";
+      });
+
+      form.addEventListener("submit", async function (e) {
+        e.preventDefault();
+        erro.textContent = "";
+        var codigo = document.getElementById("codigo").value.replace(/\s+/g, "");
+        if (!/^\d{6}$/.test(codigo)) {
+          erro.textContent = "Introduz os 6 dígitos do código.";
+          return;
+        }
+        try {
+          var res = await window.CARFAuth.confirmar2fa(codigo);
+          window.location.href = res.destino;
+        } catch (err) {
+          erro.textContent = err.message || "Não foi possível confirmar o código.";
+        }
+      });
+    });
+  </script>
+</body>
+</html>

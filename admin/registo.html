@@ -115,14 +115,14 @@
         var p2 = document.getElementById("confirmar").value;
         if (p1 !== p2) { erro.textContent = "As palavras-passe não coincidem."; return; }
         try {
-          await window.CARFAuth.registar({
+          var res = await window.CARFAuth.registar({
             nome: document.getElementById("nome").value,
             email: document.getElementById("email").value,
             password: p1,
             papel: "admin",
             convite: extrairCodigo(campo.value)
           });
-          window.location.href = "index.html";
+          window.location.href = (res && res.destino) || "index.html";
         } catch (err) {
           erro.textContent = err.message || "Não foi possível criar a conta admin.";
         }
