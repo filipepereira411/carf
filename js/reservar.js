@@ -121,6 +121,7 @@
     var reserva = {
       id: "R" + Date.now().toString(36).toUpperCase(),
       criadaEm: new Date().toISOString(),
+      estado: "pendente",
       nome: campos.nome.value.trim(),
       email: campos.email.value.trim(),
       telefone: campos.telefone.value.trim(),

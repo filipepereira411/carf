@@ -20,6 +20,7 @@ simulação de mercado com mapa de Portugal.
 | `configurador.html` | Configurador com preço em tempo real (guarda em `localStorage`) |
 | `reservar.html` | Formulário de reserva com validação (guarda em `localStorage`) |
 | `mercado.sim.html` | Simulação de mercado: mapa de Portugal, compra, venda, carteira e garagem |
+| `aifilipe.html` | AI Filipe: assistente virtual local (FAQ/chat por regras) |
 | `login.html` / `registo.html` / `conta.html` | Área de cliente: entrar, criar conta e ver dados locais |
 | `admin/login.html` / `admin/registo.html` / `admin/index.html` | Administração separada: login, registo por convite e painel |
 
