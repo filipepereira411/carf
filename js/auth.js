@@ -1,13 +1,11 @@
 /* CARF — autenticação de demonstração (localStorage, sem backend)
    Papéis: "cliente" e "admin".
-   2FA por código (email via EmailJS; SMS em modo demo até configurar backend real).
-   NOTA: sem backend, isto é uma simulação. Para 2FA real use servidor. */
+   NOTA: isto é uma simulação local; não é segurança real. */
 (function (global) {
   "use strict";
 
   var CHAVE_CONTAS = "carf:contas";
   var CHAVE_SESSAO = "carf:sessao";
-  var CHAVE_PENDENTE = "carf:2fa-pendente";
   var CONVITE_ADMIN = "CARF-ADMIN-2026";
   var ADMIN_PADRAO = {
     nome: "Filipe Pereira",
@@ -15,18 +13,6 @@
     password: "admin",
     telefone: "+351920837083"
   };
-
-  // EmailJS (preencher a public key em EmailJS → Account → Public Key)
-  var EMAILJS = {
-    serviceId: "service_2ybe3nm",
-    templateId: "template_a8tobfq",
-    publicKey: "FP4eZsu7gz5pwp-nm"
-  };
-
-  var VALIDADE_CODIGO = 10 * 60 * 1000; // 10 minutos
-  var DESTINO_CLIENTE = "/conta.html";
-  var DESTINO_ADMIN = "/admin/index.html";
-  var PAGINA_2FA = "/2fa.html";
 
   function ler(chave, fallback) {
     try {
@@ -52,19 +38,6 @@
     if (d.length === 12 && d.indexOf("351") === 0) return "+" + d;
     return "+" + d;
   }
-  function mascararEmail(email) {
-    var e = String(email || "");
-    var partes = e.split("@");
-    if (partes.length !== 2) return e;
-    var nome = partes[0];
-    var visivel = nome.slice(0, 2);
-    return visivel + "***@" + partes[1];
-  }
-  function mascararTelefone(t) {
-    var d = String(t || "");
-    if (d.length < 6) return d;
-    return d.slice(0, 4) + "****" + d.slice(-2);
-  }
   function id() { return "c_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8); }
 
   async function hash(texto) {
@@ -75,96 +48,16 @@
     }).join("");
   }
 
-  function codigoAleatorio() {
-    var n = Math.floor(100000 + Math.random() * 900000);
-    return String(n);
-  }
-
   function contas() { return ler(CHAVE_CONTAS, []); }
   function guardarContas(lista) { escrever(CHAVE_CONTAS, lista); }
   function sessao() { return ler(CHAVE_SESSAO, null); }
   function guardarSessao(s) { escrever(CHAVE_SESSAO, s); }
   function limparSessao() { localStorage.removeItem(CHAVE_SESSAO); }
-  function limparPendente() { localStorage.removeItem(CHAVE_PENDENTE); }
   function encontrarPorEmail(email) {
     var e = normalizarEmail(email);
     return contas().find(function (c) { return c.email === e; }) || null;
   }
-  function iniciarSessao(conta) {
-    guardarSessao({ contaId: conta.id, papel: conta.papel, nome: conta.nome, email: conta.email, em: agora() });
-  }
-
-  async function enviarCodigoEmail(conta, codigo) {
-    if (!EMAILJS.publicKey) {
-      return { enviado: false, motivo: "EmailJS sem Public Key configurada." };
-    }
-    var payload = {
-      service_id: EMAILJS.serviceId,
-      template_id: EMAILJS.templateId,
-      user_id: EMAILJS.publicKey,
-      template_params: {
-        to_email: conta.email,
-        to_name: conta.nome || "Cliente CARF",
-        email: conta.email,
-        name: conta.nome || "Cliente CARF",
-        reply_to: ADMIN_PADRAO.email,
-        code: codigo,
-        otp: codigo,
-        message: "O teu código de verificação CARF é: " + codigo + " (válido por 10 minutos)."
-      }
-    };
-    var resp = await fetch("https://api.emailjs.com/api/v1.0/email/send", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload)
-    });
-    if (!resp.ok) {
-      var txt = "";
-      try { txt = await resp.text(); } catch (e) {}
-      return { enviado: false, motivo: "Falha ao enviar email (" + resp.status + "). " + txt };
-    }
-    return { enviado: true };
-  }
-
-  async function enviarCodigoSms(conta, codigo) {
-    // SMS real exigiria backend/Twilio. Sem backend, fica em modo demo.
-    return { enviado: false, motivo: "SMS real não configurado (falta backend/Twilio)." };
-  }
-
-  async function criarPendente(conta, canal) {
-    var codigo = codigoAleatorio();
-    var sal = id();
-    var canalFinal = canal === "sms" ? "sms" : "email";
-    var envio = canalFinal === "sms"
-      ? await enviarCodigoSms(conta, codigo)
-      : await enviarCodigoEmail(conta, codigo);
-
-    var pendente = {
-      contaId: conta.id,
-      papel: conta.papel,
-      canal: canalFinal,
-      destino: canalFinal === "sms" ? (conta.telefone || ADMIN_PADRAO.telefone) : conta.email,
-      hash: await hash(sal + ":" + codigo),
-      sal: sal,
-      exp: Date.now() + VALIDADE_CODIGO,
-      tentativas: 0,
-      enviado: !!envio.enviado,
-      motivo: envio.motivo || null,
-      codigoDemo: envio.enviado ? null : codigo
-    };
-    escrever(CHAVE_PENDENTE, pendente);
-
-    return { canal: canalFinal, envio: envio, codigoDemo: envio.enviado ? null : codigo };
-  }
-
-  function lerPendente() {
-    var p = ler(CHAVE_PENDENTE, null);
-    if (!p) return null;
-    if (p.exp < Date.now()) { limparPendente(); return null; }
-    var conta = contas().find(function (c) { return c.id === p.contaId; });
-    if (!conta) { limparPendente(); return null; }
-    return { pendente: p, conta: conta };
-  }
+  function contaPublica(c) { return { id: c.id, nome: c.nome, email: c.email, papel: c.papel, criadoEm: c.criadoEm }; }
 
   async function registar(dados) {
     var nome = String(dados.nome || "").trim();
@@ -198,9 +91,8 @@
     var lista = contas();
     lista.push(conta);
     guardarContas(lista);
-    limparSessao();
-    var envio = await criarPendente(conta, "email");
-    return { estado: "2fa", destino: PAGINA_2FA, canal: envio.canal, enviado: envio.envio.enviado, motivo: envio.envio.motivo || null, codigoDemo: envio.codigoDemo || null };
+    guardarSessao({ contaId: conta.id, papel: conta.papel, nome: conta.nome, email: conta.email, em: agora() });
+    return contaPublica(conta);
   }
 
   async function entrar(dados) {
@@ -233,65 +125,11 @@
     }
     var h = await hash(password);
     if (h !== conta.passwordHash) throw new Error("Palavra-passe incorreta.");
-
-    limparSessao();
-    var canal = dados.canal === "sms" ? "sms" : "email";
-    var envio = await criarPendente(conta, canal);
-    return { estado: "2fa", destino: PAGINA_2FA, canal: envio.canal, enviado: envio.envio.enviado, motivo: envio.envio.motivo || null, codigoDemo: envio.codigoDemo || null };
+    guardarSessao({ contaId: conta.id, papel: conta.papel, nome: conta.nome, email: conta.email, em: agora() });
+    return contaPublica(conta);
   }
 
-  function pendenteInfo() {
-    var p = lerPendente();
-    if (!p) return null;
-    var destino = p.pendente.canal === "sms"
-      ? mascararTelefone(p.pendente.destino || p.conta.telefone || ADMIN_PADRAO.telefone)
-      : mascararEmail(p.pendente.destino || p.conta.email);
-    return {
-      modo: "codigo",
-      canal: p.pendente.canal || "email",
-      nome: p.conta.nome,
-      email: p.conta.email,
-      papel: p.conta.papel,
-      destinoMascarado: destino,
-      podeSms: !!(p.conta.telefone || ADMIN_PADRAO.telefone),
-      emailjsConfigurado: !!EMAILJS.publicKey,
-      enviado: !!p.pendente.enviado,
-      motivo: p.pendente.motivo || null,
-      codigoDemo: p.pendente.codigoDemo || null
-    };
-  }
-
-  async function reenviarCodigo(canal) {
-    var p = lerPendente();
-    if (!p) throw new Error("A verificação expirou. Entra outra vez.");
-    var envio = await criarPendente(p.conta, canal || p.pendente.canal || "email");
-    return { ok: true, canal: envio.canal, enviado: envio.envio.enviado, motivo: envio.envio.motivo || null, codigoDemo: envio.codigoDemo };
-  }
-
-  async function confirmar2fa(codigo) {
-    var p = lerPendente();
-    if (!p) throw new Error("A verificação expirou. Entra outra vez.");
-    var alvo = String(codigo || "").replace(/\s+/g, "");
-    if (!/^\d{6}$/.test(alvo)) throw new Error("Introduz os 6 dígitos do código.");
-
-    p.pendente.tentativas = (p.pendente.tentativas || 0) + 1;
-    if (p.pendente.tentativas > 8) {
-      limparPendente();
-      throw new Error("Demasiadas tentativas. Entra outra vez.");
-    }
-    escrever(CHAVE_PENDENTE, p.pendente);
-
-    var valido = await hash(p.pendente.sal + ":" + alvo) === p.pendente.hash;
-    if (!valido) throw new Error("Código inválido ou expirado. Tenta novamente.");
-
-    iniciarSessao(p.conta);
-    limparPendente();
-    return { destino: p.conta.papel === "admin" ? DESTINO_ADMIN : DESTINO_CLIENTE, conta: contaPublica(p.conta) };
-  }
-
-  function cancelar2fa() { limparPendente(); }
-  function sair() { limparSessao(); limparPendente(); }
-  function contaPublica(c) { return { id: c.id, nome: c.nome, email: c.email, papel: c.papel, criadoEm: c.criadoEm }; }
+  function sair() { limparSessao(); }
 
   function atual() {
     var s = sessao();
@@ -316,18 +154,12 @@
     guardarContas(lista);
     var s = sessao();
     if (s && s.contaId === idConta) limparSessao();
-    var p = lerPendente();
-    if (p && p.conta.id === idConta) limparPendente();
   }
 
   global.CARFAuth = {
     CONVITE_ADMIN: CONVITE_ADMIN,
     registar: registar,
     entrar: entrar,
-    confirmar2fa: confirmar2fa,
-    cancelar2fa: cancelar2fa,
-    pendenteInfo: pendenteInfo,
-    reenviarCodigo: reenviarCodigo,
     sair: sair,
     atual: atual,
     exigir: exigir,

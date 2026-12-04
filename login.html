@@ -92,12 +92,12 @@
         e.preventDefault();
         erro.textContent = "";
         try {
-          var res = await window.CARFAuth.entrar({
+          await window.CARFAuth.entrar({
             email: document.getElementById("email").value,
             password: document.getElementById("password").value,
             papel: "cliente"
           });
-          window.location.href = (res && res.destino) || "conta.html";
+          window.location.href = "conta.html";
         } catch (err) {
           erro.textContent = err.message || "Não foi possível entrar.";
         }
