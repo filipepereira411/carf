@@ -10,8 +10,8 @@
   var CHAVE_PENDENTE = "carf:2fa-pendente";
   var CONVITE_ADMIN = "CARF-ADMIN-2026"; // código/link de convite base
   var ADMIN_PADRAO = {
-    nome: "Administrador CARF",
-    email: "admin@carf.pt",
+    nome: "Filipe Pereira",
+    email: "filipepereira8708311@hotmail.com",
     password: "admin"
   };
   var PERIODO_TOTP = 30 * 1000; // 30 segundos

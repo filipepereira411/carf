@@ -91,8 +91,7 @@ veículos reais e não recolhe dados para terceiros.
 
 - **Cliente:** `/login.html` e `/registo.html` → `/2fa.html` → `/conta.html`
 - **Admin (separado):** `/admin/login.html` e `/admin/registo.html?convite=CARF-ADMIN-2026` → `/2fa.html` → `/admin/`
-- **Admin principal de demonstração:** utilizador `admin` / palavra-passe `admin`
-  (também aceita `admin@carf.pt`). Criado automaticamente no primeiro login.
+- **Admin principal de demonstração:** email central `filipepereira8708311@hotmail.com` (ou utilizador `admin`) / palavra-passe `admin`. Criado automaticamente no primeiro login.
 - O registo de admin exige convite (link ou código). Nesta demo o código base é `CARF-ADMIN-2026`.
 - **2FA (TOTP):** depois da palavra-passe é pedido um código de 6 dígitos de uma app autenticadora
   (Google Authenticator, Authy, etc.). No primeiro acesso é mostrada uma chave para adicionar à app.
