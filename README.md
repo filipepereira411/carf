@@ -93,7 +93,8 @@ veículos reais e não recolhe dados para terceiros.
 - **Admin (separado):** `/admin/login.html` e `/admin/registo.html?convite=CARF-ADMIN-2026` → `/2fa.html` → `/admin/`
 - **Admin principal de demonstração:** email central `filipepereira8708311@hotmail.com` (ou utilizador `admin`) / palavra-passe `admin`. Criado automaticamente no primeiro login.
 - O registo de admin exige convite (link ou código). Nesta demo o código base é `CARF-ADMIN-2026`.
-- **2FA (TOTP):** depois da palavra-passe é pedido um código de 6 dígitos de uma app autenticadora
-  (Google Authenticator, Authy, etc.). No primeiro acesso é mostrada uma chave para adicionar à app.
-- Os dados ficam apenas no browser (`localStorage`), sem backend. Isto é uma simulação, não segurança real:
-  o segredo TOTP fica guardado localmente e qualquer pessoa com acesso ao navegador o pode ler.
+- **2FA (email/SMS):** depois da palavra-passe é pedido um código de 6 dígitos.
+  - Email: envio por EmailJS (`service_2ybe3nm` / `template_a8tobfq`). Para ativar envio real, definir a **Public Key** do EmailJS em `js/auth.js`.
+  - SMS: modo demonstração até configurar um backend/Twilio (site estático, sem envio real).
+  - Sem Public Key/configuração, o código é mostrado no ecrã para teste (demonstração).
+- Os dados ficam apenas no browser (`localStorage`), sem backend. Isto é uma simulação, não segurança real.

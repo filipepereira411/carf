@@ -1,21 +1,29 @@
 /* CARF — autenticação de demonstração (localStorage, sem backend)
    Papéis: "cliente" e "admin".
-   Inclui 2FA TOTP (app autenticadora), com segredo guardado localmente.
-   NOTA: isto é uma simulação local; não é segurança real. */
+   2FA por código (email via EmailJS; SMS em modo demo até configurar backend real).
+   NOTA: sem backend, isto é uma simulação. Para 2FA real use servidor. */
 (function (global) {
   "use strict";
 
   var CHAVE_CONTAS = "carf:contas";
   var CHAVE_SESSAO = "carf:sessao";
   var CHAVE_PENDENTE = "carf:2fa-pendente";
-  var CONVITE_ADMIN = "CARF-ADMIN-2026"; // código/link de convite base
+  var CONVITE_ADMIN = "CARF-ADMIN-2026";
   var ADMIN_PADRAO = {
     nome: "Filipe Pereira",
     email: "filipepereira8708311@hotmail.com",
-    password: "admin"
+    password: "admin",
+    telefone: "+351920837083"
   };
-  var PERIODO_TOTP = 30 * 1000; // 30 segundos
-  var VALIDADE_PENDENTE = 10 * 60 * 1000; // 10 minutos
+
+  // EmailJS (preencher a public key em EmailJS → Account → Public Key)
+  var EMAILJS = {
+    serviceId: "service_2ybe3nm",
+    templateId: "template_a8tobfq",
+    publicKey: "" // TODO: colocar a Public Key do EmailJS
+  };
+
+  var VALIDADE_CODIGO = 10 * 60 * 1000; // 10 minutos
   var DESTINO_CLIENTE = "/conta.html";
   var DESTINO_ADMIN = "/admin/index.html";
   var PAGINA_2FA = "/2fa.html";
@@ -28,26 +36,36 @@
       return fallback;
     }
   }
-
-  function escrever(chave, valor) {
-    localStorage.setItem(chave, JSON.stringify(valor));
-  }
-
+  function escrever(chave, valor) { localStorage.setItem(chave, JSON.stringify(valor)); }
   function agora() { return new Date().toISOString(); }
-
-  function normalizarEmail(email) {
-    return String(email || "").trim().toLowerCase();
-  }
-
+  function normalizarEmail(email) { return String(email || "").trim().toLowerCase(); }
   function emailDeLogin(valor) {
     var v = normalizarEmail(valor);
     if (v === "admin" || v === "administrador") return ADMIN_PADRAO.email;
     return v;
   }
-
-  function id() {
-    return "c_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
+  function normalizarTelefone(t) {
+    var d = String(t || "").replace(/[^\d+]/g, "");
+    if (!d) return "";
+    if (d.indexOf("+") === 0) return d;
+    if (d.length === 9) return "+351" + d;
+    if (d.length === 12 && d.indexOf("351") === 0) return "+" + d;
+    return "+" + d;
   }
+  function mascararEmail(email) {
+    var e = String(email || "");
+    var partes = e.split("@");
+    if (partes.length !== 2) return e;
+    var nome = partes[0];
+    var visivel = nome.slice(0, 2);
+    return visivel + "***@" + partes[1];
+  }
+  function mascararTelefone(t) {
+    var d = String(t || "");
+    if (d.length < 6) return d;
+    return d.slice(0, 4) + "****" + d.slice(-2);
+  }
+  function id() { return "c_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8); }
 
   async function hash(texto) {
     var dados = new TextEncoder().encode(String(texto));
@@ -57,115 +75,86 @@
     }).join("");
   }
 
-  /* ---------- TOTP (RFC 6238, SHA-1, 6 dígitos, 30 s) ---------- */
-
-  var ALFABETO_BASE32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
-
-  function base32Codificar(bytes) {
-    var bits = 0;
-    var valor = 0;
-    var saida = "";
-    for (var i = 0; i < bytes.length; i++) {
-      valor = (valor << 8) | bytes[i];
-      bits += 8;
-      while (bits >= 5) {
-        saida += ALFABETO_BASE32[(valor >>> (bits - 5)) & 31];
-        bits -= 5;
-      }
-    }
-    if (bits > 0) saida += ALFABETO_BASE32[(valor << (5 - bits)) & 31];
-    return saida;
+  function codigoAleatorio() {
+    var n = Math.floor(100000 + Math.random() * 900000);
+    return String(n);
   }
-
-  function base32Descodificar(texto) {
-    var limpo = String(texto || "").toUpperCase().replace(/[^A-Z2-7]/g, "");
-    var bits = 0;
-    var valor = 0;
-    var saida = [];
-    for (var i = 0; i < limpo.length; i++) {
-      var indice = ALFABETO_BASE32.indexOf(limpo[i]);
-      if (indice < 0) continue;
-      valor = (valor << 5) | indice;
-      bits += 5;
-      if (bits >= 8) {
-        saida.push((valor >>> (bits - 8)) & 255);
-        bits -= 8;
-      }
-    }
-    return new Uint8Array(saida);
-  }
-
-  function gerarSegredoTotp() {
-    var bytes = new Uint8Array(20);
-    crypto.getRandomValues(bytes);
-    return base32Codificar(bytes);
-  }
-
-  function urlOtpauth(email, segredo) {
-    return "otpauth://totp/" + encodeURIComponent("CARF:" + email) +
-      "?secret=" + encodeURIComponent(segredo) +
-      "&issuer=CARF&algorithm=SHA1&digits=6&period=30";
-  }
-
-  async function codigoTotp(segredo, instante) {
-    var chave = await crypto.subtle.importKey(
-      "raw",
-      base32Descodificar(segredo),
-      { name: "HMAC", hash: "SHA-1" },
-      false,
-      ["sign"]
-    );
-    var contador = Math.floor((instante || Date.now()) / PERIODO_TOTP);
-    var buffer = new ArrayBuffer(8);
-    var vista = new DataView(buffer);
-    vista.setUint32(0, Math.floor(contador / 4294967296));
-    vista.setUint32(4, contador >>> 0);
-    var assinatura = new Uint8Array(await crypto.subtle.sign("HMAC", chave, buffer));
-    var deslocamento = assinatura[assinatura.length - 1] & 0x0f;
-    var binario =
-      ((assinatura[deslocamento] & 0x7f) << 24) |
-      ((assinatura[deslocamento + 1] & 0xff) << 16) |
-      ((assinatura[deslocamento + 2] & 0xff) << 8) |
-      (assinatura[deslocamento + 3] & 0xff);
-    return String(binario % 1000000).padStart(6, "0");
-  }
-
-  async function verificarTotp(segredo, codigo) {
-    var alvo = String(codigo || "").replace(/\s+/g, "");
-    if (!/^\d{6}$/.test(alvo)) return false;
-    for (var desvio = -1; desvio <= 1; desvio++) {
-      var esperado = await codigoTotp(segredo, Date.now() + desvio * PERIODO_TOTP);
-      if (esperado === alvo) return true;
-    }
-    return false;
-  }
-
-  /* ---------- Contas / sessão ---------- */
 
   function contas() { return ler(CHAVE_CONTAS, []); }
   function guardarContas(lista) { escrever(CHAVE_CONTAS, lista); }
-
   function sessao() { return ler(CHAVE_SESSAO, null); }
   function guardarSessao(s) { escrever(CHAVE_SESSAO, s); }
   function limparSessao() { localStorage.removeItem(CHAVE_SESSAO); }
   function limparPendente() { localStorage.removeItem(CHAVE_PENDENTE); }
-
   function encontrarPorEmail(email) {
     var e = normalizarEmail(email);
     return contas().find(function (c) { return c.email === e; }) || null;
   }
-
   function iniciarSessao(conta) {
     guardarSessao({ contaId: conta.id, papel: conta.papel, nome: conta.nome, email: conta.email, em: agora() });
   }
 
-  function criarPendente(conta, modo) {
-    escrever(CHAVE_PENDENTE, {
+  async function enviarCodigoEmail(conta, codigo) {
+    if (!EMAILJS.publicKey) {
+      return { enviado: false, motivo: "EmailJS sem Public Key configurada." };
+    }
+    var payload = {
+      service_id: EMAILJS.serviceId,
+      template_id: EMAILJS.templateId,
+      user_id: EMAILJS.publicKey,
+      template_params: {
+        to_email: conta.email,
+        to_name: conta.nome || "Cliente CARF",
+        email: conta.email,
+        name: conta.nome || "Cliente CARF",
+        reply_to: ADMIN_PADRAO.email,
+        code: codigo,
+        otp: codigo,
+        message: "O teu código de verificação CARF é: " + codigo + " (válido por 10 minutos)."
+      }
+    };
+    var resp = await fetch("https://api.emailjs.com/api/v1.0/email/send", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    if (!resp.ok) {
+      var txt = "";
+      try { txt = await resp.text(); } catch (e) {}
+      return { enviado: false, motivo: "Falha ao enviar email (" + resp.status + "). " + txt };
+    }
+    return { enviado: true };
+  }
+
+  async function enviarCodigoSms(conta, codigo) {
+    // SMS real exigiria backend/Twilio. Sem backend, fica em modo demo.
+    return { enviado: false, motivo: "SMS real não configurado (falta backend/Twilio)." };
+  }
+
+  async function criarPendente(conta, canal) {
+    var codigo = codigoAleatorio();
+    var sal = id();
+    var canalFinal = canal === "sms" ? "sms" : "email";
+    var envio = canalFinal === "sms"
+      ? await enviarCodigoSms(conta, codigo)
+      : await enviarCodigoEmail(conta, codigo);
+
+    var pendente = {
       contaId: conta.id,
       papel: conta.papel,
-      modo: modo,
-      exp: Date.now() + VALIDADE_PENDENTE
-    });
+      canal: canalFinal,
+      destino: canalFinal === "sms" ? (conta.telefone || ADMIN_PADRAO.telefone) : conta.email,
+      hash: await hash(sal + ":" + codigo),
+      sal: sal,
+      exp: Date.now() + VALIDADE_CODIGO,
+      tentativas: 0,
+      enviado: !!envio.enviado,
+      motivo: envio.motivo || null,
+      codigoDemo: envio.enviado ? null : codigo
+    };
+    escrever(CHAVE_PENDENTE, pendente);
+
+    return { canal: canalFinal, envio: envio, codigoDemo: envio.enviado ? null : codigo };
   }
 
   function lerPendente() {
@@ -174,13 +163,14 @@
     if (p.exp < Date.now()) { limparPendente(); return null; }
     var conta = contas().find(function (c) { return c.id === p.contaId; });
     if (!conta) { limparPendente(); return null; }
-    return { conta: conta, modo: p.modo };
+    return { pendente: p, conta: conta };
   }
 
   async function registar(dados) {
     var nome = String(dados.nome || "").trim();
     var email = normalizarEmail(dados.email);
     var password = String(dados.password || "");
+    var telefone = normalizarTelefone(dados.telefone || "");
     var papel = dados.papel === "admin" ? "admin" : "cliente";
 
     if (nome.length < 2) throw new Error("Indica o teu nome.");
@@ -200,19 +190,17 @@
       id: id(),
       nome: nome,
       email: email,
+      telefone: telefone || (papel === "admin" ? ADMIN_PADRAO.telefone : ""),
       papel: papel,
       passwordHash: await hash(password),
-      totpSegredo: gerarSegredoTotp(),
-      totpAtivo: false,
       criadoEm: agora()
     };
     var lista = contas();
     lista.push(conta);
     guardarContas(lista);
-
     limparSessao();
-    criarPendente(conta, "configurar");
-    return { estado: "2fa", modo: "configurar", destino: PAGINA_2FA };
+    var envio = await criarPendente(conta, "email");
+    return { estado: "2fa", destino: PAGINA_2FA, canal: envio.canal, enviado: envio.envio.enviado, motivo: envio.envio.motivo || null, codigoDemo: envio.codigoDemo || null };
   }
 
   async function entrar(dados) {
@@ -221,17 +209,14 @@
     var papelEsperado = dados.papel === "admin" ? "admin" : "cliente";
     var conta = encontrarPorEmail(email);
 
-    // Conta de administração principal (demo): admin / admin
-    if (!conta && papelEsperado === "admin" &&
-        email === ADMIN_PADRAO.email && password === ADMIN_PADRAO.password) {
+    if (!conta && papelEsperado === "admin" && email === ADMIN_PADRAO.email && password === ADMIN_PADRAO.password) {
       conta = {
         id: id(),
         nome: ADMIN_PADRAO.nome,
         email: ADMIN_PADRAO.email,
+        telefone: ADMIN_PADRAO.telefone,
         papel: "admin",
         passwordHash: await hash(ADMIN_PADRAO.password),
-        totpSegredo: gerarSegredoTotp(),
-        totpAtivo: false,
         criadoEm: agora(),
         principal: true
       };
@@ -249,60 +234,64 @@
     var h = await hash(password);
     if (h !== conta.passwordHash) throw new Error("Palavra-passe incorreta.");
 
-    // Contas antigas (criadas antes do 2FA) recebem um segredo novo.
-    if (!conta.totpSegredo) {
-      conta.totpSegredo = gerarSegredoTotp();
-      conta.totpAtivo = false;
-      guardarContas(contas().map(function (c) { return c.id === conta.id ? conta : c; }));
-    }
-
     limparSessao();
-    var modo = conta.totpAtivo ? "verificar" : "configurar";
-    criarPendente(conta, modo);
-    return { estado: "2fa", modo: modo, destino: PAGINA_2FA };
+    var canal = dados.canal === "sms" ? "sms" : "email";
+    var envio = await criarPendente(conta, canal);
+    return { estado: "2fa", destino: PAGINA_2FA, canal: envio.canal, enviado: envio.envio.enviado, motivo: envio.envio.motivo || null, codigoDemo: envio.codigoDemo || null };
   }
 
   function pendenteInfo() {
     var p = lerPendente();
     if (!p) return null;
+    var destino = p.pendente.canal === "sms"
+      ? mascararTelefone(p.pendente.destino || p.conta.telefone || ADMIN_PADRAO.telefone)
+      : mascararEmail(p.pendente.destino || p.conta.email);
     return {
-      modo: p.modo,
+      modo: "codigo",
+      canal: p.pendente.canal || "email",
       nome: p.conta.nome,
       email: p.conta.email,
       papel: p.conta.papel,
-      segredo: p.conta.totpSegredo,
-      otpauth: urlOtpauth(p.conta.email, p.conta.totpSegredo)
+      destinoMascarado: destino,
+      podeSms: !!(p.conta.telefone || ADMIN_PADRAO.telefone),
+      emailjsConfigurado: !!EMAILJS.publicKey,
+      enviado: !!p.pendente.enviado,
+      motivo: p.pendente.motivo || null,
+      codigoDemo: p.pendente.codigoDemo || null
     };
+  }
+
+  async function reenviarCodigo(canal) {
+    var p = lerPendente();
+    if (!p) throw new Error("A verificação expirou. Entra outra vez.");
+    var envio = await criarPendente(p.conta, canal || p.pendente.canal || "email");
+    return { ok: true, canal: envio.canal, enviado: envio.envio.enviado, motivo: envio.envio.motivo || null, codigoDemo: envio.codigoDemo };
   }
 
   async function confirmar2fa(codigo) {
     var p = lerPendente();
     if (!p) throw new Error("A verificação expirou. Entra outra vez.");
-    var valido = await verificarTotp(p.conta.totpSegredo, codigo);
+    var alvo = String(codigo || "").replace(/\s+/g, "");
+    if (!/^\d{6}$/.test(alvo)) throw new Error("Introduz os 6 dígitos do código.");
+
+    p.pendente.tentativas = (p.pendente.tentativas || 0) + 1;
+    if (p.pendente.tentativas > 8) {
+      limparPendente();
+      throw new Error("Demasiadas tentativas. Entra outra vez.");
+    }
+    escrever(CHAVE_PENDENTE, p.pendente);
+
+    var valido = await hash(p.pendente.sal + ":" + alvo) === p.pendente.hash;
     if (!valido) throw new Error("Código inválido ou expirado. Tenta novamente.");
 
-    if (!p.conta.totpAtivo) {
-      p.conta.totpAtivo = true;
-      guardarContas(contas().map(function (c) { return c.id === p.conta.id ? p.conta : c; }));
-    }
     iniciarSessao(p.conta);
     limparPendente();
-    return {
-      destino: p.conta.papel === "admin" ? DESTINO_ADMIN : DESTINO_CLIENTE,
-      conta: contaPublica(p.conta)
-    };
+    return { destino: p.conta.papel === "admin" ? DESTINO_ADMIN : DESTINO_CLIENTE, conta: contaPublica(p.conta) };
   }
 
   function cancelar2fa() { limparPendente(); }
-
-  function sair() {
-    limparSessao();
-    limparPendente();
-  }
-
-  function contaPublica(c) {
-    return { id: c.id, nome: c.nome, email: c.email, papel: c.papel, criadoEm: c.criadoEm };
-  }
+  function sair() { limparSessao(); limparPendente(); }
+  function contaPublica(c) { return { id: c.id, nome: c.nome, email: c.email, papel: c.papel, criadoEm: c.criadoEm }; }
 
   function atual() {
     var s = sessao();
@@ -314,17 +303,12 @@
 
   function exigir(papel, destino) {
     var c = atual();
-    if (!c || c.papel !== papel) {
-      window.location.replace(destino);
-      return null;
-    }
+    if (!c || c.papel !== papel) { window.location.replace(destino); return null; }
     return c;
   }
 
   function listarContas() {
-    return contas().map(contaPublica).sort(function (a, b) {
-      return (b.criadoEm || "").localeCompare(a.criadoEm || "");
-    });
+    return contas().map(contaPublica).sort(function (a, b) { return (b.criadoEm || "").localeCompare(a.criadoEm || ""); });
   }
 
   function removerConta(idConta) {
@@ -343,6 +327,7 @@
     confirmar2fa: confirmar2fa,
     cancelar2fa: cancelar2fa,
     pendenteInfo: pendenteInfo,
+    reenviarCodigo: reenviarCodigo,
     sair: sair,
     atual: atual,
     exigir: exigir,
