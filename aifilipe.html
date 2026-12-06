@@ -87,6 +87,7 @@
                 <button class="btn btn--fantasma sugestao" type="button">Como faço uma reserva?</button>
                 <button class="btn btn--fantasma sugestao" type="button">Onde fica a CARF STAND?</button>
                 <button class="btn btn--fantasma sugestao" type="button">Como funciona o mercado?</button>
+                <button class="btn btn--fantasma sugestao" type="button">Como publico um anúncio com fotos?</button>
                 <button class="btn btn--fantasma sugestao" type="button">Podes aceder ao meu PC?</button>
               </div>
               <p class="resumo__nota" style="margin-top:18px">Demonstração local: respostas automáticas por regras, sem envio de dados para servidores.</p>
@@ -155,8 +156,11 @@
         if (/(reserva|reservar|test drive|teste)/.test(p)) {
           return "Podes reservar em Reservar. Escolhes o modelo, preenches os teus dados e a reserva fica guardada localmente (demonstração). Também podes configurar primeiro no Configurador.";
         }
+        if (/(anuncio|anunciar|classificados|fotos|fotografia|olx)/.test(p)) {
+          return "Classificados CARF: vê os anúncios com fotos em anuncios.html e publica em anunciar.html. Precisas de sessão de cliente (login.html) ou de administrador. As fotos são reduzidas automaticamente (até 8, máx. 1400 px) e ficam guardadas neste navegador; a primeira é a capa. O detalhe abre em detalhes.html?id=…";
+        }
         if (/(mercado|comprar|vender|mapa|simul)/.test(p)) {
-          return "O Mercado CARF é uma simulação local: tens uma carteira virtual, podes comprar/vender carros no mapa de Portugal e avançar meses. Está em Mercado (.sim).";
+          return "O Mercado CARF (mercado.sim.html) é uma simulação local: tens uma carteira virtual, podes comprar/vender carros no mapa de Portugal e avançar meses. Para publicar o teu carro com fotos a sério, usa os Classificados em anuncios.html.";
         }
         if (/(morada|onde|stand|loja|pontavel|pontével|localiza)/.test(p)) {
           return "A morada da CARF é: CARF STAND (FLDA) - Estrada dos Luizes, 17, 2070-388 Pontével.";

@@ -87,8 +87,11 @@
     document.addEventListener("DOMContentLoaded", function () {
       var form = document.getElementById("form-login");
       var erro = document.getElementById("erro");
+      var destino = new URLSearchParams(window.location.search).get("next") === "anunciar" ? "anunciar.html" : "conta.html";
+      var linkRegisto = document.querySelector("form .resumo__nota a");
+      if (linkRegisto && destino === "anunciar.html") linkRegisto.href = "registo.html?next=anunciar";
       if (window.CARFAuth && window.CARFAuth.atual() && window.CARFAuth.atual().papel === "cliente") {
-        window.location.replace("conta.html");
+        window.location.replace(destino);
         return;
       }
       form.addEventListener("submit", async function (e) {
@@ -100,7 +103,7 @@
             password: document.getElementById("password").value,
             papel: "cliente"
           });
-          window.location.href = "conta.html";
+          window.location.href = destino;
         } catch (err) {
           erro.textContent = err.message || "Não foi possível entrar.";
         }

@@ -91,6 +91,11 @@
     document.addEventListener("DOMContentLoaded", function () {
       var form = document.getElementById("form-registo");
       var erro = document.getElementById("erro");
+      var destino = new URLSearchParams(window.location.search).get("next") === "anunciar" ? "anunciar.html" : "conta.html";
+      if (window.CARFAuth && window.CARFAuth.atual() && window.CARFAuth.atual().papel === "cliente") {
+        window.location.replace(destino);
+        return;
+      }
       form.addEventListener("submit", async function (e) {
         e.preventDefault();
         erro.textContent = "";
@@ -104,7 +109,7 @@
             password: p1,
             papel: "cliente"
           });
-          window.location.href = "conta.html";
+          window.location.href = destino;
         } catch (err) {
           erro.textContent = err.message || "Não foi possível criar a conta.";
         }

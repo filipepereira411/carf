@@ -20,6 +20,9 @@ simulação de mercado com mapa de Portugal.
 | `configurador.html` | Configurador com preço em tempo real (guarda em `localStorage`) |
 | `reservar.html` | Formulário de reserva com validação (guarda em `localStorage`) |
 | `mercado.sim.html` | Simulação de mercado: mapa de Portugal, compra, venda, carteira e garagem |
+| `anuncios.html` | Classificados com fotos: grelha, pesquisa, filtro por modelo e ordenação |
+| `anunciar.html` | Publicar/editar anúncio com upload de fotos (cliente ou admin) |
+| `detalhes.html` | Detalhe do anúncio: galeria com miniaturas, preço, especificações e contactos |
 | `aifilipe.html` | AI Filipe: assistente virtual local (FAQ/chat por regras) + painel de acesso ao PC |
 | `interruptor.html` | Interruptor da permissão local do AI Filipe (`localStorage: carf:pc-access`) |
 | `test-drive-virtual.html` | Test drive virtual em canvas, com teclado e botões táteis |
@@ -55,6 +58,23 @@ Tudo é local; nenhum dado é enviado para servidores.
 | `carf:config` | Configuração do carro (modelo, cor, jantes, interior, pack) |
 | `carf:reservas` | Reservas submetidas no formulário |
 | `carf:sim` | Estado da simulação de mercado (saldo, anúncios, garagem, movimentos) |
+| `carf:anuncios` | Metadados dos classificados (título, preço, km, estado, lista de fotos) |
+| `carf:pc-access` | Permissão local do AI Filipe (`on`/`off`) |
+
+As fotos dos anúncios **não** ficam no `localStorage`: são comprimidas no browser
+(máx. 1400 px, JPEG ~0,78) e guardadas em **IndexedDB** (`carf-anuncios` → loja `fotos`).
+Assim evita-se o limite de ~5 MB do `localStorage`.
+
+## Classificados com fotos (`anuncios.html`)
+
+- **Quem pode publicar:** cliente com sessão (`login.html`) ou administrador (`admin/login.html`);
+  a sessão é a mesma chave, pelo que o papel é detetado automaticamente em `anunciar.html`.
+- **Upload:** arrastar e largar ou escolher ficheiros (JPG/PNG/WebP), até 8 fotos. A primeira é a capa;
+  qualquer foto pode passar a capa com o botão **Capa**.
+- **Detalhe:** `detalhes.html?id=…` (em produção `/detalhes?id=…`) com galeria, miniaturas,
+  especificações, contactos por email/telefone e, para o dono ou admin, editar/estado/apagar.
+- **Dados locais:** como o resto do site, os anúncios vivem apenas no navegador onde foram criados.
+  Não há backend, logo não são partilhados entre dispositivos.
 
 ## Simulação de mercado (`mercado.sim.html`)
 
@@ -69,6 +89,7 @@ Tudo é local; nenhum dado é enviado para servidores.
 ## Estilo
 
 - `css/estilo.css` — folha única, tema escuro com acento cobre (`#e39a4a`).
+- `css/anuncios.css` — grelha de classificados, galeria e zona de upload de fotos.
 - Sem fontes ou bibliotecas externas; SVGs próprios em `img/`.
 - Acessibilidade: navegação por teclado, `aria-*`, foco visível, `prefers-reduced-motion`.
 

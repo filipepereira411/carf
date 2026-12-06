@@ -7,8 +7,11 @@
   <meta name="theme-color" content="#060708">
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/estilo.css">
+  <link rel="stylesheet" href="css/anuncios.css">
   <script src="js/site.js" defer></script>
   <script src="js/auth.js" defer></script>
+  <script src="js/fotos.js" defer></script>
+  <script src="js/anuncios.js" defer></script>
 </head>
 <body>
   <a class="salto-conteudo" href="#conteudo">Saltar para o conteúdo</a>
@@ -25,6 +28,7 @@
       <nav class="nav" id="nav-principal" aria-label="Navegação principal">
         <a href="modelos.html">Modelos</a>
         <a href="mercado.sim.html">Mercado</a>
+        <a href="anuncios.html">Anúncios</a>
         <a href="aifilipe.html">AI Filipe</a>
         <a href="configurador.html">Configurador</a>
         <a href="test-drive-virtual.html">Test Drive</a>
@@ -68,6 +72,14 @@
             <p class="cartao-modelo__etiqueta">Reservas</p>
             <h3>As tuas reservas</h3>
             <div id="reservas" class="cartao-modelo__desc" style="margin-top:12px">Sem reservas neste navegador.</div>
+          </article>
+          <article class="cartao-modelo">
+            <p class="cartao-modelo__etiqueta">Classificados</p>
+            <h3>Os meus anúncios</h3>
+            <div id="meus-anuncios" class="cartao-modelo__desc" style="margin-top:12px">Sem anúncios publicados.</div>
+            <div class="cartao-modelo__rodape">
+              <a class="btn btn--fantasma" href="anunciar.html">Publicar anúncio com fotos</a>
+            </div>
           </article>
         </div>
       </div>
@@ -116,6 +128,23 @@
           }).join("") + "</ul>";
         }
       } catch (e) {}
+
+      try {
+        var alvoAnuncios = document.getElementById("meus-anuncios");
+        var meusAnuncios = window.CARFAnuncios ? window.CARFAnuncios.doAutor(conta.email) : [];
+        if (meusAnuncios.length) {
+          alvoAnuncios.innerHTML = "<ul class='lista-specs' style='margin:0'>" + meusAnuncios.map(function (a) {
+            return "<li><span><a href='detalhes.html?id=" + encodeURIComponent(a.id) + "'>" + escapar(a.titulo) + "</a></span>" +
+              "<span>" + window.CARFAnuncios.euro(a.preco) + "</span></li>";
+          }).join("") + "</ul>";
+        }
+      } catch (e) {}
+
+      function escapar(s) {
+        return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+          return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c];
+        });
+      }
     });
   </script>
 </body>

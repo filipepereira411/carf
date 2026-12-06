@@ -8,8 +8,11 @@
   <meta name="theme-color" content="#060708">
   <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/css/estilo.css">
+  <link rel="stylesheet" href="/css/anuncios.css">
   <script src="/js/site.js" defer></script>
   <script src="/js/auth.js" defer></script>
+  <script src="/js/fotos.js" defer></script>
+  <script src="/js/anuncios.js" defer></script>
 </head>
 <body>
   <a class="salto-conteudo" href="#conteudo">Saltar para o conteúdo</a>
@@ -82,6 +85,21 @@
               <p class="resumo__nota" style="margin-top:8px">Seleciona uma reserva para ver detalhes e gerir o estado.</p>
             </div>
           </div>
+        </div>
+
+        <div class="painel" style="margin-top:28px">
+          <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:end">
+            <div>
+              <p class="eyebrow">Classificados</p>
+              <h2 class="h3" style="margin-top:6px">Anúncios com fotos</h2>
+              <p class="resumo__nota" id="resumo-anuncios" style="margin-top:8px">A carregar…</p>
+            </div>
+            <div class="hero__acoes">
+              <a class="btn btn--fantasma" href="/anuncios.html">Ver site</a>
+              <a class="btn btn--fantasma" href="/anunciar.html">Publicar anúncio</a>
+            </div>
+          </div>
+          <div id="lista-anuncios-admin" class="lista-anuncios" style="margin-top:18px"></div>
         </div>
       </div>
     </section>
@@ -252,6 +270,64 @@
         reservaSelecionada = null;
         renderLista();
       });
+
+      function renderAnuncios() {
+        var alvoA = document.getElementById("lista-anuncios-admin");
+        if (!alvoA || !window.CARFAnuncios) return;
+        window.CARFAnuncios.semear();
+        var listaA = window.CARFAnuncios.listar();
+        document.getElementById("resumo-anuncios").textContent = listaA.length + " anúncio(s) neste navegador.";
+        if (!listaA.length) {
+          alvoA.innerHTML = "<p class='resumo__nota'>Sem anúncios publicados.</p>";
+          return;
+        }
+        alvoA.innerHTML = listaA.map(function (a) {
+          var n = (a.fotos || []).length;
+          var capa = n ? a.fotos[0] : null;
+          var midia = !capa
+            ? "<div class='cartao-anuncio__semfoto'>Sem fotos</div>"
+            : capa.src
+              ? "<img src='" + esc(capa.src) + "' alt='Foto do anúncio' loading='lazy'>"
+              : "<div class='cartao-anuncio__semfoto' data-foto='" + esc(capa.id) + "'>A carregar…</div>";
+          return "<article class='cartao-anuncio'>" +
+            "<a class='cartao-anuncio__foto' href='/detalhes.html?id=" + encodeURIComponent(a.id) + "'>" +
+              midia +
+              "<span class='etiqueta-estado'>" + esc(a.estado || "publicado") + "</span>" +
+              (n ? "<span class='contagem-fotos'>" + n + (n === 1 ? " foto" : " fotos") + "</span>" : "") +
+            "</a>" +
+            "<div class='cartao-anuncio__corpo'>" +
+              "<span class='cartao-anuncio__preco'>" + esc(window.CARFAnuncios.euro(a.preco)) + "</span>" +
+              "<strong class='cartao-anuncio__titulo'>" + esc(a.titulo) + "</strong>" +
+              "<span class='cartao-anuncio__meta'>" + esc(a.autorNome || "—") + " · " + esc(a.distrito) + "</span>" +
+              "<div class='hero__acoes' style='margin-top:10px'>" +
+                "<a class='btn btn--fantasma' href='/detalhes.html?id=" + encodeURIComponent(a.id) + "'>Ver</a>" +
+                "<button class='btn btn--fantasma' type='button' data-apagar='" + esc(a.id) + "'>Apagar</button>" +
+              "</div>" +
+            "</div>" +
+          "</article>";
+        }).join("");
+
+        alvoA.querySelectorAll("[data-foto]").forEach(function (caixa) {
+          var idFoto = caixa.getAttribute("data-foto");
+          if (!idFoto) return;
+          window.CARFFotos.url(idFoto).then(function (url) {
+            if (!url) return;
+            var img = document.createElement("img");
+            img.alt = "Foto do anúncio";
+            img.src = url;
+            caixa.replaceWith(img);
+          });
+        });
+
+        alvoA.querySelectorAll("[data-apagar]").forEach(function (b) {
+          b.addEventListener("click", async function () {
+            if (!window.confirm("Apagar este anúncio e as suas fotos?")) return;
+            await window.CARFAnuncios.remover(b.getAttribute("data-apagar"));
+            renderAnuncios();
+          });
+        });
+      }
+      renderAnuncios();
 
       renderLista();
     });
