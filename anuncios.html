@@ -13,6 +13,7 @@
   <script src="js/auth.js" defer></script>
   <script src="js/fotos.js" defer></script>
   <script src="js/anuncios.js" defer></script>
+  <script src="js/dados.js" defer></script>
 </head>
 <body>
   <a class="salto-conteudo" href="#conteudo">Saltar para o conteúdo</a>
@@ -76,6 +77,7 @@
             </div>
           </div>
           <p class="resumo__nota" id="contagem" style="margin-top:14px">A carregar…</p>
+          <p class="resumo__nota" id="fonte-dados" style="margin-top:4px"></p>
         </div>
 
         <div class="lista-anuncios" id="lista" aria-live="polite"></div>
@@ -100,8 +102,6 @@
       var sessao = document.getElementById("estado-sessao");
       var conta = window.CARFAuth ? window.CARFAuth.atual() : null;
 
-      window.CARFAnuncios.semear();
-
       if (conta) {
         sessao.textContent = "Sessão: " + conta.nome + " (" + (conta.papel === "admin" ? "administrador" : "cliente") + "). Podes publicar e gerir os teus anúncios.";
         document.getElementById("cta-publicar").textContent = "Publicar anúncio";
@@ -114,6 +114,22 @@
       var filtroTexto = document.getElementById("filtro-texto");
       var filtroModelo = document.getElementById("filtro-modelo");
       var filtroOrdem = document.getElementById("filtro-ordem");
+      var todos = [];
+
+      function carregar() {
+        contagem.textContent = "A carregar…";
+        window.CARFDados.semear().then(function () {
+          return window.CARFDados.listar();
+        }).then(function (itens) {
+          todos = itens;
+          document.getElementById("fonte-dados").textContent = window.CARFDados.descricaoModo();
+          render();
+        }).catch(function (erro) {
+          contagem.textContent = "Não foi possível carregar os anúncios.";
+          lista.innerHTML = "<div class='painel' style='grid-column:1/-1'><p class='resumo__nota'>" +
+            esc(erro.message || "Erro ao contactar o servidor.") + "</p></div>";
+        });
+      }
 
       window.CARFAnuncios.MODELOS.forEach(function (m) {
         var o = document.createElement("option");
@@ -138,7 +154,7 @@
         var texto = filtroTexto.value.trim().toLowerCase();
         var modelo = filtroModelo.value;
         var ordem = filtroOrdem.value;
-        var itens = window.CARFAnuncios.publicados().filter(function (a) {
+        var itens = todos.filter(function (a) {
           if (modelo && a.modelo !== modelo) return false;
           if (!texto) return true;
           return (a.titulo + " " + a.modelo + " " + a.distrito + " " + a.descricao).toLowerCase().indexOf(texto) >= 0;
@@ -197,7 +213,7 @@
       filtroTexto.addEventListener("input", render);
       filtroModelo.addEventListener("change", render);
       filtroOrdem.addEventListener("change", render);
-      render();
+      carregar();
     });
   </script>
 </body>

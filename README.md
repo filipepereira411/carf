@@ -40,18 +40,53 @@ simulação de mercado com mapa de Portugal.
 
 ## Como correr localmente
 
-Não há build nem instalação. Basta abrir o `index.html` no browser ou servir a pasta:
+### Com o servidor Express (recomendado)
+
+O `server.js` serve o site **e** guarda anúncios/fotos no disco. Precisa de Node 18+.
 
 ```powershell
 cd "C:\Users\JCPereira\Desktop\Filipe Pereira\carf"
-npx --yes serve . -l 4173
+npm install
+npm start          # ou: npm run dev  (reinicia ao guardar)
 ```
 
-Depois abrir <http://localhost:4173>.
+Abrir <http://localhost:3000>. A API fica na mesma origem (`/api/...`), por isso não há CORS.
+Alterar a porta: `$env:PORT=8080; npm start`.
+
+Este servidor é **só para uso local**: `server.js`, `package*.json`, `node_modules/`, `dados/`
+e `uploads/` estão no `.vercelignore`, portanto a Vercel continua a publicar o site estático.
+
+### Sem servidor (só ficheiros)
+
+Também funciona sem Node: abrir o `index.html` no browser ou servir a pasta,
+por exemplo `npx --yes serve . -l 4173` → <http://localhost:4173>. Nesse caso os anúncios
+ficam no navegador (ver abaixo).
+
+## Servidor local (`server.js`)
+
+| Rota | Descrição |
+| --- | --- |
+| `GET /api/estado` | `{ ok: true, modo: "servidor", total }` — usado pelo frontend para detetar o modo |
+| `GET /api/anuncios` | Lista de anúncios (filtro opcional `?autor=email`) |
+| `GET /api/anuncios/:id` | Um anúncio (404 se não existir) |
+| `POST /api/anuncios` | Cria anúncio; `multipart/form-data` com `dados` (JSON) e `fotos` (até 8) |
+| `PUT /api/anuncios/:id` | Atualiza; `manter` (JSON com `src` das fotos a manter) + novas `fotos` |
+| `PATCH /api/anuncios/:id/estado` | Muda o estado (`publicado`/`reservado`/`vendido`) |
+| `DELETE /api/anuncios/:id` | Apaga o anúncio e as fotos em `uploads/` |
+| `/uploads/*` | Fotos enviadas (estáticas) |
+
+- **Onde ficam os dados:** metadados em `dados/anuncios.json`; ficheiros em `uploads/`
+  (ambos ignorados pelo git e pela Vercel). Apagar `dados/anuncios.json` recria os 3 exemplos.
+- **Limites:** 8 MB por ficheiro, 8 fotos, só `image/*`; título com 4+ caracteres e preço mínimo 100 €.
+- **Bloqueios:** `/server.js`, `/package*.json`, `/dados/*` e `/.env*` devolvem 404.
+- **Sem autenticação no servidor:** tal como o resto do site, o login é uma simulação no browser.
+  Não expor este servidor na Internet sem antes acrescentar autenticação e HTTPS.
+
 
 ## Dados guardados no browser
 
-Tudo é local; nenhum dado é enviado para servidores.
+Sem servidor, tudo é local; nenhum dado é enviado para terceiros. Com `npm start` os anúncios
+e as fotos passam a ser servidos pelo Express (ver secção anterior).
 
 | Chave `localStorage` | Conteúdo |
 | --- | --- |
@@ -73,8 +108,12 @@ Assim evita-se o limite de ~5 MB do `localStorage`.
   qualquer foto pode passar a capa com o botão **Capa**.
 - **Detalhe:** `detalhes.html?id=…` (em produção `/detalhes?id=…`) com galeria, miniaturas,
   especificações, contactos por email/telefone e, para o dono ou admin, editar/estado/apagar.
-- **Dados locais:** como o resto do site, os anúncios vivem apenas no navegador onde foram criados.
-  Não há backend, logo não são partilhados entre dispositivos.
+- **Dois modos (`js/dados.js`):** o frontend tenta `GET /api/estado` no arranque.
+  - **`servidor`** (quando corre `node server.js`): anúncios em `dados/anuncios.json`, fotos em
+    `uploads/` — ficam guardados no PC e são visíveis em qualquer navegador que abra `localhost`.
+  - **`local`** (Vercel ou ficheiros abertos diretamente): metadados em `localStorage`,
+    fotos em IndexedDB. Só existem no navegador onde foram criados.
+  As páginas não precisam de saber o modo: usam sempre `CARFDados.listar/obter/criar/atualizar/remover`.
 
 ## Simulação de mercado (`mercado.sim.html`)
 
@@ -103,7 +142,9 @@ cmd /c vercel --prod          # a partir da pasta do projeto
 ```
 
 O projeto Vercel é estático (`cleanUrls` ativo via `vercel.json`); não é preciso framework
-nem comando de build.
+nem comando de build. O `.vercelignore` mantém o servidor Express fora do deploy
+(`server.js`, `package.json`, `package-lock.json`, `node_modules/`, `dados/`, `uploads/`).
+Em produção `/api/estado` devolve 404 e o site usa automaticamente o modo local.
 
 ## Aviso
 

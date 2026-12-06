@@ -1,6 +1,10 @@
 # Dependências
 node_modules/
 
+# Servidor local (Express) — dados e fotos enviadas
+dados/
+uploads/
+
 # Vercel
 .vercel
 
@@ -13,5 +17,3 @@ node_modules/
 Thumbs.db
 desktop.ini
 .DS_Store
-
-.vercel

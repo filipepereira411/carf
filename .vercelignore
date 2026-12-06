@@ -1,0 +1,10 @@
+# O servidor local (Express) e os seus dados NÃO vão para a Vercel.
+# O site publicado continua 100% estático.
+server.js
+package.json
+package-lock.json
+node_modules/
+dados/
+uploads/
+.gitignore
+README.md

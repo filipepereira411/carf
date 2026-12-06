@@ -14,6 +14,7 @@
   <script src="js/auth.js" defer></script>
   <script src="js/fotos.js" defer></script>
   <script src="js/anuncios.js" defer></script>
+  <script src="js/dados.js" defer></script>
 </head>
 <body>
   <a class="salto-conteudo" href="#conteudo">Saltar para o conteúdo</a>
@@ -133,16 +134,7 @@
       var MAX_FOTOS = 8;
       var params = new URLSearchParams(window.location.search);
       var idEdicao = params.get("id");
-      var anuncio = idEdicao ? window.CARFAnuncios.obter(idEdicao) : null;
-      var dono = anuncio && (
-        conta.papel === "admin" ||
-        String(anuncio.autorEmail || "").toLowerCase() === String(conta.email || "").toLowerCase()
-      );
-
-      if (idEdicao && !dono) {
-        window.location.replace("detalhes.html?id=" + encodeURIComponent(idEdicao));
-        return;
-      }
+      var anuncio = null;
 
       var form = document.getElementById("form-anuncio");
       var aviso = document.getElementById("aviso");
@@ -151,7 +143,6 @@
       var inputFotos = document.getElementById("fotos");
       var ajuda = document.getElementById("fotos-ajuda");
       var btnApagar = document.getElementById("btn-apagar");
-      var removerNoGuardar = [];
       var fotos = [];
 
       document.getElementById("autor").textContent = "A publicar como " + conta.nome + " (" +
@@ -177,9 +168,9 @@
       });
       selectDistrito.value = "Santarém";
 
-      if (anuncio) {
+      function preencher() {
         document.getElementById("titulo-pagina").textContent = "Editar anúncio.";
-        document.getElementById("subtitulo").textContent = "Altera os dados ou as fotos. As alterações ficam guardadas neste navegador.";
+        document.getElementById("subtitulo").textContent = "Altera os dados ou as fotos. " + window.CARFDados.descricaoModo();
         document.title = "Editar anúncio — CARF";
         document.getElementById("btn-guardar").textContent = "Guardar alterações";
         document.getElementById("link-conta").href = "conta.html";
@@ -194,7 +185,7 @@
         document.getElementById("descricao").value = anuncio.descricao || "";
         btnApagar.hidden = false;
         fotos = (anuncio.fotos || []).map(function (f) {
-          return { id: f.id || "", src: f.src || "", tipo: f.tipo || "image/jpeg", nome: f.nome || "foto.jpg", existente: true, url: f.src || "" };
+          return { id: f.id || "", src: f.src || "", tipo: f.tipo || "image/jpeg", nome: f.nome || "foto.jpg", url: f.src || "" };
         });
         fotos.forEach(function (f) {
           if (f.src) return;
@@ -226,7 +217,6 @@
           b.addEventListener("click", function () {
             var i = Number(b.getAttribute("data-remover"));
             var f = fotos[i];
-            if (f && f.existente && f.id) removerNoGuardar.push(f.id);
             if (f && f.url && String(f.url).indexOf("blob:") === 0) URL.revokeObjectURL(f.url);
             fotos.splice(i, 1);
             renderFotos();
@@ -259,8 +249,7 @@
               tipo: "image/jpeg",
               nome: ficheiro.name,
               blob: blob,
-              url: URL.createObjectURL(blob),
-              existente: false
+              url: URL.createObjectURL(blob)
             });
             renderFotos();
           } catch (err) {
@@ -304,28 +293,9 @@
             estado: document.getElementById("campo-estado").hidden ? "publicado" : document.getElementById("estado").value
           };
 
-          for (var i = 0; i < fotos.length; i++) {
-            if (fotos[i].blob && !fotos[i].existente) {
-              await window.CARFFotos.guardar(fotos[i].id, fotos[i].blob);
-              fotos[i].existente = true;
-            }
-          }
-
-          if (removerNoGuardar.length) {
-            await window.CARFFotos.apagarVarias(removerNoGuardar);
-            removerNoGuardar = [];
-          }
-
-          var metadados = fotos.map(function (f, i) {
-            var meta = { tipo: f.tipo || "image/jpeg", nome: f.nome || ("foto-" + (i + 1) + ".jpg") };
-            if (f.src) meta.src = f.src;
-            else meta.id = f.id;
-            return meta;
-          });
-
           var guardado = anuncio
-            ? window.CARFAnuncios.atualizar(anuncio.id, dados, metadados)
-            : window.CARFAnuncios.criar(dados, conta, metadados);
+            ? await window.CARFDados.atualizar(anuncio.id, dados, fotos)
+            : await window.CARFDados.criar(dados, conta, fotos);
 
           window.location.href = "detalhes.html?id=" + encodeURIComponent(guardado.id);
         } catch (err) {
@@ -337,9 +307,32 @@
       btnApagar.addEventListener("click", async function () {
         if (!anuncio) return;
         if (!window.confirm("Apagar este anúncio e as suas fotos?")) return;
-        await window.CARFAnuncios.remover(anuncio.id);
+        await window.CARFDados.remover(anuncio.id);
         window.location.href = "anuncios.html";
       });
+
+      if (idEdicao) {
+        document.getElementById("btn-guardar").disabled = true;
+        aviso.textContent = "A carregar anúncio…";
+        window.CARFDados.obter(idEdicao).then(function (item) {
+          anuncio = item;
+          var dono = anuncio && (
+            conta.papel === "admin" ||
+            String(anuncio.autorEmail || "").toLowerCase() === String(conta.email || "").toLowerCase()
+          );
+          if (!dono) {
+            window.location.replace("detalhes.html?id=" + encodeURIComponent(idEdicao));
+            return;
+          }
+          aviso.textContent = "";
+          preencher();
+          renderFotos();
+          document.getElementById("btn-guardar").disabled = false;
+        }).catch(function (erro) {
+          aviso.textContent = erro.message || "Não foi possível carregar o anúncio.";
+          document.getElementById("btn-guardar").disabled = false;
+        });
+      }
 
       renderFotos();
     });

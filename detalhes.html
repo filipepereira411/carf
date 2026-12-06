@@ -13,6 +13,7 @@
   <script src="js/auth.js" defer></script>
   <script src="js/fotos.js" defer></script>
   <script src="js/anuncios.js" defer></script>
+  <script src="js/dados.js" defer></script>
 </head>
 <body>
   <a class="salto-conteudo" href="#conteudo">Saltar para o conteúdo</a>
@@ -65,8 +66,6 @@
       var alvo = document.getElementById("conteudo-anuncio");
       var id = new URLSearchParams(window.location.search).get("id");
       var conta = window.CARFAuth ? window.CARFAuth.atual() : null;
-      if (window.CARFAnuncios) window.CARFAnuncios.semear();
-      var anuncio = id ? window.CARFAnuncios.obter(id) : null;
 
       function esc(s) {
         return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -74,14 +73,27 @@
         });
       }
 
-      if (!anuncio) {
+      function naoEncontrado() {
         alvo.innerHTML = "<div class='painel'><h1 class='h2'>Anúncio não encontrado.</h1>" +
-          "<p class='lead lead--espaco' style='margin-top:12px'>Pode ter sido apagado, o link está incompleto ou o anúncio foi criado noutro navegador.</p>" +
-          "<p class='resumo__nota'>Os anúncios e as fotos ficam guardados apenas no navegador onde foram publicados (não há servidor). Abre o link no mesmo navegador/dispositivo onde publicaste.</p>" +
+          "<p class='lead lead--espaco' style='margin-top:12px'>Pode ter sido apagado, o link está incompleto ou o anúncio foi criado noutro sítio.</p>" +
+          "<p class='resumo__nota'>" + esc(window.CARFDados.descricaoModo()) +
+          (window.CARFDados.modo() === "local" ? " Abre o link no mesmo navegador/dispositivo onde publicaste." : "") + "</p>" +
           "<div class='hero__acoes' style='margin-top:16px'><a class='btn' href='anuncios.html'>Ver todos os anúncios</a>" +
           "<a class='btn btn--fantasma' href='anunciar.html'>Publicar anúncio</a></div></div>";
-        return;
       }
+
+      window.CARFDados.semear().then(function () {
+        return window.CARFDados.obter(id);
+      }).then(function (anuncio) {
+        if (!anuncio) { naoEncontrado(); return; }
+        desenhar(anuncio);
+      }).catch(function (erro) {
+        alvo.innerHTML = "<div class='painel'><h1 class='h2'>Não foi possível carregar o anúncio.</h1>" +
+          "<p class='resumo__nota' style='margin-top:12px'>" + esc(erro.message || "Erro ao contactar o servidor.") + "</p>" +
+          "<div class='hero__acoes' style='margin-top:16px'><a class='btn' href='anuncios.html'>Ver todos os anúncios</a></div></div>";
+      });
+
+      function desenhar(anuncio) {
 
       var estado = anuncio.estado || "publicado";
       var etiqueta = estado === "vendido"
@@ -177,7 +189,7 @@
       }
 
       if (fotos.length) {
-        Promise.all(fotos.map(function (f) { return window.CARFAnuncios.fotoUrl(f); })).then(function (urls) {
+        Promise.all(fotos.map(function (f) { return window.CARFDados.fotoUrl(f); })).then(function (urls) {
           imagens = urls.filter(Boolean);
           if (!imagens.length) {
             principal.innerHTML = etiqueta + "<div class='cartao-anuncio__semfoto'>Fotos indisponíveis</div>";
@@ -200,15 +212,24 @@
       if (dono) {
         var seletor = document.getElementById("estado-anuncio");
         seletor.addEventListener("change", function () {
-          window.CARFAnuncios.mudarEstado(anuncio.id, seletor.value);
-          window.location.reload();
+          window.CARFDados.mudarEstado(anuncio.id, seletor.value).then(function () {
+            window.location.reload();
+          }).catch(function (erro) {
+            window.alert(erro.message || "Não foi possível mudar o estado.");
+            seletor.value = estado;
+          });
         });
         document.getElementById("btn-apagar-anuncio").addEventListener("click", async function () {
           if (!window.confirm("Apagar este anúncio e as suas fotos?")) return;
-          await window.CARFAnuncios.remover(anuncio.id);
-          window.location.href = "anuncios.html";
+          try {
+            await window.CARFDados.remover(anuncio.id);
+            window.location.href = "anuncios.html";
+          } catch (erro) {
+            window.alert(erro.message || "Não foi possível apagar o anúncio.");
+          }
         });
       }
+    }
     });
   </script>
 </body>

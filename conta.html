@@ -12,6 +12,7 @@
   <script src="js/auth.js" defer></script>
   <script src="js/fotos.js" defer></script>
   <script src="js/anuncios.js" defer></script>
+  <script src="js/dados.js" defer></script>
 </head>
 <body>
   <a class="salto-conteudo" href="#conteudo">Saltar para o conteúdo</a>
@@ -129,16 +130,21 @@
         }
       } catch (e) {}
 
-      try {
+      window.CARFDados.doAutor(conta.email).then(function (meusAnuncios) {
         var alvoAnuncios = document.getElementById("meus-anuncios");
-        var meusAnuncios = window.CARFAnuncios ? window.CARFAnuncios.doAutor(conta.email) : [];
-        if (meusAnuncios.length) {
-          alvoAnuncios.innerHTML = "<ul class='lista-specs' style='margin:0'>" + meusAnuncios.map(function (a) {
-            return "<li><span><a href='detalhes.html?id=" + encodeURIComponent(a.id) + "'>" + escapar(a.titulo) + "</a></span>" +
-              "<span>" + window.CARFAnuncios.euro(a.preco) + "</span></li>";
-          }).join("") + "</ul>";
+        if (!alvoAnuncios) return;
+        if (!meusAnuncios.length) {
+          alvoAnuncios.textContent = "Sem anúncios publicados. Publica o teu CARF com fotos.";
+          return;
         }
-      } catch (e) {}
+        alvoAnuncios.innerHTML = "<ul class='lista-specs' style='margin:0'>" + meusAnuncios.map(function (a) {
+          return "<li><span><a href='detalhes.html?id=" + encodeURIComponent(a.id) + "'>" + escapar(a.titulo) + "</a></span>" +
+            "<span>" + window.CARFAnuncios.euro(a.preco) + "</span></li>";
+        }).join("") + "</ul>";
+      }).catch(function () {
+        var alvoAnuncios = document.getElementById("meus-anuncios");
+        if (alvoAnuncios) alvoAnuncios.textContent = "Não foi possível carregar os teus anúncios.";
+      });
 
       function escapar(s) {
         return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
